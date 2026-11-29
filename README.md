@@ -121,6 +121,23 @@ You can then free up space by deleting the imported photos from the
 phone. Back up your Mac first, since its library will now be the only
 copy. The phone's Recently Deleted album keeps them for 30 days.
 
+## Surveying the phone
+
+To just see what's flagged on the phone, without reading the Mac
+library or writing a plan, run `--survey-phone`:
+```
+.venv/bin/python photo-sync-helper.py --survey-phone
+```
+```
+phone: 249 camera-roll items
+  favorites:     23
+  hidden:        0
+  in albums:     12 (1 album)
+    'Trip to Maine': 12
+  edited:        8
+  burst photos:  0
+```
+
 ## How photos are matched
 
 Photos are matched by their original filename (e.g. `IMG_0123.HEIC`)

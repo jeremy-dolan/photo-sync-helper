@@ -14,6 +14,11 @@ Run after importing the phone's photos into Photos.app over USB:
       add them to albums (creating albums as needed). Those are the only
       changes. Nothing is removed, and nothing is written to the phone.
 
+  photo-sync-helper.py --survey-phone
+      Just count what's flagged on the phone (favorites, hidden photos,
+      album memberships, edits, bursts). Doesn't read the Mac library or
+      write a plan.
+
 Backup method: if reading the phone automatically over USB can't be
 authorized or is unavailable, you can export favorites and albums from
 the phone into folders (e.g. by AirDrop) and pass --favorites DIR /
@@ -264,6 +269,33 @@ def read_phone(db_file):
         })
     c.close()
     return items
+
+
+def load_phone(phone_db):
+    """Read the camera roll from phone_db (a folder), or from the connected phone."""
+    with tempfile.TemporaryDirectory() as tmp:
+        phone_dir = Path(phone_db) if phone_db else Path(tmp)
+        if not phone_db:
+            pull_phone_db(phone_dir)
+        elif not (phone_dir / "Photos.sqlite").exists():
+            sys.exit(f"no Photos.sqlite in {phone_dir}")
+        return read_phone(phone_dir / "Photos.sqlite")
+
+
+def report_survey(items):
+    def count(key):
+        return sum(it[key] for it in items)
+
+    albums = Counter(a for it in items for a in it["albums"])
+    print(f"phone: {len(items)} camera-roll items")
+    print(f"  favorites:     {count('favorite')}")
+    print(f"  hidden:        {count('hidden')}")
+    print(f"  in albums:     {sum(bool(it['albums']) for it in items)}"
+          + (f" ({len(albums)} album{'' if len(albums) == 1 else 's'})" if albums else ""))
+    for name, n in sorted(albums.items()):
+        print(f"    {name!r}: {n}")
+    print(f"  edited:        {count('edited')}")
+    print(f"  burst photos:  {count('burst')}")
 
 
 def match_phone(items, by_stem):
@@ -530,13 +562,7 @@ def cmd_plan(args):
         # library is readable, so a blocked library doesn't waste the copy.
         if not args.mac_db:
             check_library_access()
-        with tempfile.TemporaryDirectory() as tmp:
-            phone_dir = Path(args.phone_db) if args.phone_db else Path(tmp)
-            if not args.phone_db:
-                pull_phone_db(phone_dir)
-            elif not (phone_dir / "Photos.sqlite").exists():
-                sys.exit(f"no Photos.sqlite in {phone_dir}")
-            items = read_phone(phone_dir / "Photos.sqlite")
+        items = load_phone(args.phone_db)
         by_stem, trashed = load_mac_library(args.mac_db)
         found = match_phone(items, by_stem)
         rows = plan_from_phone(items, found, trashed)
@@ -631,9 +657,18 @@ def main():
                     help="fallback: folder of favorites exported from the phone")
     ap.add_argument("--album", action="append", default=[], metavar="NAME=DIR",
                     help="fallback: folder exported from a phone album")
+    ap.add_argument("--survey-phone", action="store_true",
+                    help="only count the favorites, hidden photos, albums etc. on "
+                    "the connected phone (or --phone-db); doesn't read the Mac "
+                    "library or write a plan")
     ap.add_argument("--plan", default=DEFAULT_PLAN)
     args = ap.parse_args()
-    if args.apply or args.check:
+    if args.survey_phone:
+        if args.apply or args.check or args.favorites or args.album:
+            ap.error("--survey-phone reads only the phone; it can't be combined with "
+                     "--apply, --check, --favorites or --album")
+        report_survey(load_phone(args.phone_db))
+    elif args.apply or args.check:
         cmd_apply(args)
     else:
         cmd_plan(args)
