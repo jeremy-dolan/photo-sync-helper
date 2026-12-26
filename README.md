@@ -72,30 +72,27 @@ python3 -m venv .venv
    items after import" off, so the photos stay on the phone until you've
    checked them. Keep the phone plugged in and unlocked.
 
-2. **Give the script access to your Photos library.** Choose one:
-   - Give your terminal app access to **Photos**: allow it if macOS
-     asks, or turn it on in System Settings → Privacy & Security →
-     Photos, then quit and reopen the terminal. The script can then read
-     the library directly. Full Disk Access isn't needed. Delete any
-     `Photos.sqlite*` files from the script's folder, or it will use
-     those instead.
-   - Or copy the library's database next to the script after each
-     import: quit Photos, right-click *Photos Library* in ~/Pictures →
-     Show Package Contents → `database`, and copy both `Photos.sqlite`
-     and `Photos.sqlite-wal` into the script's folder, replacing any old
-     copies. The `-wal` file holds recent changes, often including the
-     import you just did. (If there's no `-wal` file, `Photos.sqlite`
-     alone is enough.) The script uses this copy if it's there, and
-     only reads it; delete it when you're done.
+2. **Copy the Mac library's database** next to the script after each
+   import. macOS usually blocks scripts from reading it in place.
+   1. Quit Photos, and keep it closed until the plan is made. Photos can
+      change its database just by being open.
+   2. In Finder, right-click *Photos Library* in ~/Pictures → Show
+      Package Contents → `database`.
+   3. Copy both `Photos.sqlite` and `Photos.sqlite-wal` into the script's
+      folder, replacing any old copies. The `-wal` file holds recent
+      changes, often including the import you just did. (If there's no
+      `-wal` file, `Photos.sqlite` alone is enough.)
 
-     If the library has changed since you made the copy, the script
-     stops and asks for a new one. Photos can change its database just
-     by being open, so keep it closed until the plan is made. To use
-     the old copy anyway, add `--allow-stale`.
+   The script only reads this copy; delete it when you're done. If the
+   library has changed since you made it, the script stops and asks for a
+   new one. To use the old copy anyway, add `--allow-stale`.
 
-   Without Photos access, macOS may let the script read `Photos.sqlite`
-   but not its `-wal`. The script then stops before copying anything from
-   the phone and explains how to make the copy.
+   If there's no copy in its folder, the script tries to read the library
+   directly, and stops before copying anything from the phone if macOS
+   blocks it. On macOS 27.3.1, giving the terminal access to Photos (in
+   Privacy & Security) wasn't enough: `Photos.sqlite` was readable but its
+   `-wal` wasn't. Full Disk Access may work but is untested there, and it
+   opens much more than your photos to everything run in that terminal.
 
 3. **Make a plan.** This step changes nothing.
    ```
