@@ -48,17 +48,22 @@ if you'd clicked the heart. The Photos database is never written to directly.
   [pymobiledevice3](https://github.com/doronz88/pymobiledevice3), which
   talks to the iPhone
 
-Tested on macOS 26.6 with an iPhone running iOS 26.7.1. The phone's
-database format is undocumented and could change with a future iOS
-release; the script stops with an error rather than guessing if it
+Tested on macOS 26.6 with an iPhone running iOS 26.7.1. On macOS 27.3.1
+with iOS 27.3.1, making a plan is tested but `--apply` isn't yet. The
+phone's database format is undocumented and could change with a future
+iOS release; the script stops with an error rather than guessing if it
 can't read it.
+
+The Mac library's format can change with macOS updates too. If the script
+fails with an error like `no such table: Z_34ASSETS`, update osxphotos:
+`.venv/bin/pip install -U osxphotos`. macOS 27.3 needs 0.78.3 or later.
 
 ## Setup
 
 ```
 git clone https://github.com/jeremy-dolan/photo-sync-helper.git && cd photo-sync-helper
 python3 -m venv .venv
-.venv/bin/pip install osxphotos pymobiledevice3
+.venv/bin/pip install "osxphotos>=0.78.3" pymobiledevice3
 ```
 
 ## Usage
