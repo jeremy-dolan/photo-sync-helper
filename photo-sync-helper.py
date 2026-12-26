@@ -128,23 +128,59 @@ def check_library_access():
                 sys.exit(library_help(f"{f.name}: {e.strerror or e}"))
 
 
-def check_wal_copied(path):
-    """Warn if a database copy lacks the library's current -wal file.
+def stale_reasons(path):
+    """Compare a database copy with the live library's files.
 
-    The -wal holds changes not yet merged into Photos.sqlite, often
-    including the latest import. macOS allows checking its size even
-    when it blocks reading it.
+    Returns a list of differences, or None if the live files can't be
+    seen. macOS allows checking their size and date even when it blocks
+    reading them. A copy newer than the live file is fine: not every way
+    of copying keeps the original date.
     """
-    try:
-        lib_wal = (system_library() / "database" / "Photos.sqlite-wal").stat().st_size
-    except OSError:
+    live = system_library() / "database" / "Photos.sqlite"
+    if not live.exists():
+        return None
+    reasons = []
+    for suffix in ("", "-wal"):
+        try:
+            a = Path(f"{live}{suffix}").stat()
+        except FileNotFoundError:
+            a = None
+        except OSError:
+            return None
+        b = Path(f"{path}{suffix}")
+        b = b.stat() if b.exists() else None
+        name = f"Photos.sqlite{suffix}"
+        # A missing -wal and an empty one mean the same: no pending changes.
+        a_size, b_size = (f.st_size if f else 0 for f in (a, b))
+        if a_size and not b_size:
+            reasons.append(f"{name} is missing from the copy")
+        elif a_size != b_size:
+            reasons.append(f"{name} is {a_size:,} bytes in the library, {b_size:,} in the copy")
+        elif a_size and a.st_mtime > b.st_mtime + 1:
+            when = datetime.fromtimestamp(a.st_mtime).strftime("%Y-%m-%d %H:%M:%S")
+            reasons.append(f"{name} was changed in the library at {when}, after the copy")
+    return reasons
+
+
+def check_copy_current(path, allow_stale):
+    """Stop if the library has changed since the copy at path was made."""
+    if not Path(path).exists():
+        sys.exit(f"no database copy at {path}")
+    reasons = stale_reasons(path)
+    if reasons is None:
+        print("note: couldn't find the live Photos library to check that the copy is current")
         return
-    copy_wal = Path(f"{path}-wal")
-    copy_size = copy_wal.stat().st_size if copy_wal.exists() else 0
-    if lib_wal and copy_size != lib_wal:
-        print(f"WARNING: the library's Photos.sqlite-wal ({lib_wal:,} bytes) doesn't match "
-              f"this copy's ({copy_size:,} bytes),\nso recent changes may be missing from "
-              "the plan. Copy both Photos.sqlite and Photos.sqlite-wal again.")
+    if not reasons:
+        return
+    details = "".join(f"  - {r}\n" for r in reasons)
+    if allow_stale:
+        print(f"WARNING: the copy of the Mac library is out of date; using it anyway "
+              f"(--allow-stale):\n{details}", end="")
+        return
+    sys.exit(f"The copy of the Mac library at {path} is out of date:\n{details}"
+             "Recent imports may be missing from it. Quit Photos, copy Photos.sqlite and\n"
+             f"Photos.sqlite-wal again from {system_library() / 'database'},\n"
+             "and rerun. To use this copy anyway, add --allow-stale.")
 
 
 def load_mac_library(path):
@@ -154,7 +190,6 @@ def load_mac_library(path):
     logging.getLogger("osxphotos").setLevel(logging.ERROR)  # "could not find search db"
     if path:
         print(f"Mac library: copy of the database at {path} (made {age_text(path)} ago)")
-        check_wal_copied(path)
         db = osxphotos.PhotosDB(dbfile=str(path))
     else:
         print("Mac library: reading the Photos library directly")
@@ -551,6 +586,8 @@ def cmd_plan(args):
     for _, d in sources:
         if not Path(d).is_dir():
             sys.exit(f"not a folder: {d}")
+    if args.mac_db:
+        check_copy_current(args.mac_db, args.allow_stale)
 
     if sources:
         by_stem, trashed = load_mac_library(args.mac_db)
@@ -651,6 +688,9 @@ def main():
                     help="like --apply, but only report what it would change")
     ap.add_argument("--mac-db", help="copy of the Mac's Photos.sqlite (default: "
                     "./Photos.sqlite if present, else read the library directly)")
+    ap.add_argument("--allow-stale", action="store_true",
+                    help="use the copy of the Mac's database even if the library has "
+                    "changed since it was made")
     ap.add_argument("--phone-db", metavar="DIR", help="folder with an already-copied "
                     "phone Photos.sqlite (default: copy it from the connected phone)")
     ap.add_argument("--favorites", action="append", default=[], metavar="DIR",

@@ -81,11 +81,14 @@ python3 -m venv .venv
      Show Package Contents → `database`, and copy both `Photos.sqlite`
      and `Photos.sqlite-wal` into the script's folder, replacing any old
      copies. The `-wal` file holds recent changes, often including the
-     import you just did; the script warns if your copy seems to be
-     missing it. (If there's no `-wal` file, `Photos.sqlite` alone is
-     enough.) The script uses this copy if it's there,
-     and tells you how old it is. It only reads the copy; delete it
-     when you're done.
+     import you just did. (If there's no `-wal` file, `Photos.sqlite`
+     alone is enough.) The script uses this copy if it's there, and
+     only reads it; delete it when you're done.
+
+     If the library has changed since you made the copy, the script
+     stops and asks for a new one. Photos can change its database just
+     by being open, so keep it closed until the plan is made. To use
+     the old copy anyway, add `--allow-stale`.
 
    macOS may block reading the library directly even when nothing looks
    wrong. If it does, the script stops before copying anything from the
