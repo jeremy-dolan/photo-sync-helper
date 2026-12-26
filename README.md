@@ -48,9 +48,9 @@ if you'd clicked the heart. The Photos database is never written to directly.
   [pymobiledevice3](https://github.com/doronz88/pymobiledevice3), which
   talks to the iPhone
 
-Tested on macOS 26.6 with an iPhone running iOS 26.7.1. On macOS 27.3.1
-with iOS 27.3.1, making a plan is tested but `--apply` isn't yet. The
-phone's database format is undocumented and could change with a future
+Tested on macOS 26.6 with an iPhone running iOS 26.7.1, and on macOS
+27.3.1 with iOS 27.3.1 (there, `--apply` with favorites only, not albums
+yet). The phone's database format is undocumented and could change with a future
 iOS release; the script stops with an error rather than guessing if it
 can't read it.
 
@@ -73,9 +73,12 @@ python3 -m venv .venv
    checked them. Keep the phone plugged in and unlocked.
 
 2. **Give the script access to your Photos library.** Choose one:
-   - Give your terminal app **Full Disk Access** (System Settings →
-     Privacy & Security → Full Disk Access), then quit and reopen it.
-     The script can then read the library directly.
+   - Give your terminal app access to **Photos**: allow it if macOS
+     asks, or turn it on in System Settings → Privacy & Security →
+     Photos, then quit and reopen the terminal. The script can then read
+     the library directly. Full Disk Access isn't needed. Delete any
+     `Photos.sqlite*` files from the script's folder, or it will use
+     those instead.
    - Or copy the library's database next to the script after each
      import: quit Photos, right-click *Photos Library* in ~/Pictures →
      Show Package Contents → `database`, and copy both `Photos.sqlite`
@@ -90,9 +93,9 @@ python3 -m venv .venv
      by being open, so keep it closed until the plan is made. To use
      the old copy anyway, add `--allow-stale`.
 
-   macOS may block reading the library directly even when nothing looks
-   wrong. If it does, the script stops before copying anything from the
-   phone and explains how to make the copy.
+   Without Photos access, macOS may let the script read `Photos.sqlite`
+   but not its `-wal`. The script then stops before copying anything from
+   the phone and explains how to make the copy.
 
 3. **Make a plan.** This step changes nothing.
    ```
